@@ -1,0 +1,76 @@
+// config.h - 핀 배치와 보정값을 한곳에 모아 둔 파일
+// 기구를 조립한 뒤 "보정 필요" 표시된 값만 실측해서 바꾸면 된다.
+#pragma once
+#include <Arduino.h>
+
+// ================= 핀 배치 =================
+#define PIN_BTN_COIN    2    // 코인 버튼 (INT0)
+#define PIN_BTN_DROP    3    // 내리기 버튼 (INT1)
+#define PIN_DHT         4    // DHT22 데이터
+#define PIN_MOTOR_PWM   5    // TB6612 PWMA (Timer0 PWM)
+#define PIN_NEOPIXEL    6    // NeoPixel DIN
+#define PIN_MOTOR_IN1   7    // TB6612 AIN1
+#define PIN_MOTOR_IN2   8    // TB6612 AIN2
+#define PIN_SERVO       9    // 집게 서보 신호 (Timer1 OC1A)
+#define PIN_LED_YELLOW  13   // 게임 진행 중 LED (보드 내장 LED도 같이 켜짐)
+#define PIN_BUZZER      11   // 수동 부저 (Timer2 OC2A)
+#define PIN_RELAY       12   // 릴레이 IN (모터 전원 인터록)
+#define PIN_SERVO_LIFT  10   // 리프트 서보 신호 (Timer1 OC1B)
+#define PIN_POT         A0   // 가변저항 (다이얼)
+#define PIN_CDS         A1   // 조도센서 (배출구)
+#define PIN_US_TRIG     A2   // 초음파 TRIG
+#define PIN_US_ECHO     A3   // 초음파 ECHO
+#define PIN_LED_CHUTE   A4   // 배출구 광원 LED
+#define PIN_LED_GREEN   A5   // 플레이 가능 LED (에러는 NeoPixel 빨간 깜빡임으로 표시)
+
+// ================= 통신 =================
+// NeoPixel 갱신(strip.show) 중에는 인터럽트가 꺼져 수신 바이트가 밀릴 수 있다.
+// 38400bps면 UART 하드웨어 버퍼(3바이트)가 약 0.78ms를 버텨서 24구 링까지 안전하다.
+#define UART_BAUD          38400
+
+// ================= 하드웨어 설정 =================
+#define NEO_COUNT          16   // NeoPixel 링 LED 개수 (16구 링)
+// 16구 링이 RGBW(LED가 노르스름한 흰색, SK6812 RGBW)면 1, 일반 RGB(WS2812B)면 0.
+// 색이 엉뚱하게 나오거나 LED가 한 칸씩 밀린 것처럼 보이면 값을 바꿔 보세요.
+#define NEO_IS_RGBW        1
+#define NEO_BRIGHTNESS     60   // 0~255, 전류 때문에 낮게 유지
+#define RELAY_ACTIVE_LOW   1    // 보정 필요: LOW에서 켜지는 릴레이 모듈이면 1
+#define MOTOR_INVERT       0    // 보정 필요: 캐리지가 반대로 움직이면 1
+
+// ================= 레일 위치 (초음파 센서로부터 거리, mm) =================
+#define POS_MIN        50   // 보정 필요: 레일 왼쪽 끝
+#define POS_MAX        250  // 보정 필요: 레일 오른쪽 끝
+#define POS_HOME       50   // 보정 필요: 배출구 바로 위
+#define POS_DEADBAND   8    // 목표와 이 거리 안이면 도착으로 판단
+
+// ================= 집게 (서보 각도) =================
+// 집게는 높이가 고정돼 있고, 서보가 한쪽 손가락을 움직여 오므리고 벌린다.
+#define CLAW_OPEN      20   // 보정 필요: 활짝 벌린 각도
+#define CLAW_GRIP      90   // 보정 필요: 상품을 꽉 쥐는 각도 (닿은 뒤 조금 더 오므린 값)
+#define CLAW_WEAK      70   // 보정 필요: 겨우 닿아서 이동 중 미끄러지는 각도 (꽝 판)
+#define SERVO_STEP     3    // 20ms마다 움직이는 각도 (클수록 빠름)
+#define GRIP_HOLD_MS   400  // 쥔 뒤 들어 올리기 전 대기
+
+// ================= 리프트 (서보 2 각도) =================
+// 서보 2의 혼 도르래가 실을 감으면 집게가 올라가고, 풀면 무게로 내려간다.
+#define LIFT_UP        45   // 보정 필요: 팔을 올린 각도 (LV로 찾기, 팔 방식 기준 시작값)
+#define LIFT_DOWN      135  // 보정 필요: 팔을 내린 각도 (집게가 상품 높이에 오게)
+#define LIFT_STEP      2    // 20ms마다 움직이는 각도 (천천히 내리고 올리기)
+#define LIFT_HOLD_MS   300  // 다 내려간 뒤/올라간 뒤 대기
+
+// ================= 모터 =================
+#define MOTOR_MIN_PWM  90   // 보정 필요: 캐리지가 겨우 움직이는 PWM
+#define MOTOR_MAX_PWM  200
+#define CARRY_MAX_PWM  140  // 상품을 들고 갈 때는 천천히 (흔들려 떨어지지 않게)
+#define MOTOR_KP       2    // 위치 오차 1mm당 PWM
+
+// ================= 게임 =================
+#define DEFAULT_PLAY_SEC    15
+#define DEFAULT_RATE        100  // 성공률(%), 100이면 조작 없음
+#define DEFAULT_TEMP_LIMIT  45   // 이 온도 이상이면 과열 정지
+#define MAX_CREDITS         9
+#define CHECK_MS            3000 // 배출구 감시 시간
+#define RESULT_MS           3000 // 결과 연출 시간
+#define MOVE_TIMEOUT_MS     6000 // 이동이 이 시간 넘게 안 끝나면 에러
+#define REMOTE_HOLD_MS      1500 // PC 조작 후 이 시간 동안은 다이얼 무시
+#define CDS_DROP_PERCENT    70   // 기준 밝기의 70% 아래로 떨어지면 빛 차단

@@ -1,0 +1,4 @@
+.pio/
+.vscode/
+__pycache__/
+pc/plays_log.csv

@@ -71,7 +71,7 @@
 #define MAX_CREDITS         9
 #define CHECK_MS            3000 // 배출구 감시 시간
 #define RESULT_MS           3000 // 결과 연출 시간
-#define MOVE_TIMEOUT_MS     6000 // 이동이 이 시간 넘게 안 끝나면 에러
+#define MOVE_TIMEOUT_MS     15000 // 배출구 복귀가 이 시간 넘게 안 끝나면 에러
 #define HOME_NEAR_MM        30   // 시간 초과여도 배출구에서 이 거리 안이면 그냥 놓기
 #define REMOTE_HOLD_MS      1500 // PC 조작 후 이 시간 동안은 다이얼 무시
 #define CDS_DROP_PERCENT    70   // 기준 밝기의 70% 아래로 떨어지면 빛 차단

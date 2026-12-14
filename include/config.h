@@ -39,7 +39,7 @@
 
 // ================= 레일 위치 (초음파 센서로부터 거리, mm) =================
 #define POS_MIN        18   // 왼쪽 끝 25mm까지 가도록 목표를 살짝 안쪽으로 (DEADBAND 8 → 26 이하에서 도착)
-#define POS_MAX        150  // 오른쪽 멈춤 턱 144mm까지 가도록 목표를 살짝 바깥으로 (DEADBAND 8 → 142 이상에서 도착)
+#define POS_MAX        176  // 오른쪽 끝 약 170mm까지 가도록 목표를 살짝 바깥으로 (DEADBAND 8 → 168 이상에서 도착)
 #define POS_HOME       18   // 배출구 바로 위 = 왼쪽 끝 (약 25mm)
 #define POS_DEADBAND   8    // 목표와 이 거리 안이면 도착으로 판단
 
@@ -71,7 +71,7 @@
 #define MAX_CREDITS         9
 #define CHECK_MS            3000 // 배출구 감시 시간
 #define RESULT_MS           3000 // 결과 연출 시간
-#define MOVE_TIMEOUT_MS     15000 // 배출구 복귀가 이 시간 넘게 안 끝나면 에러
+#define MOVE_TIMEOUT_MS     20000 // 배출구 복귀가 이 시간 넘게 안 끝나면 에러
 #define HOME_NEAR_MM        30   // 시간 초과여도 배출구에서 이 거리 안이면 그냥 놓기
 #define REMOTE_HOLD_MS      1500 // PC 조작 후 이 시간 동안은 다이얼 무시
 #define CDS_DROP_PERCENT    70   // 기준 밝기의 70% 아래로 떨어지면 빛 차단

@@ -12,6 +12,8 @@ static volatile uint8_t tickPending = 0;  // ISR에서 올리고 loop에서 내�
 static uint8_t curAngle[2] = {CLAW_OPEN, LIFT_UP};
 static uint8_t targetAngle[2] = {CLAW_OPEN, LIFT_UP};
 static const uint8_t STEP[2] = {SERVO_STEP, LIFT_STEP};
+static const uint8_t EVERY[2] = {1, LIFT_STEP_TICKS};  // 몇 틱마다 한 번 움직일지
+static uint8_t divCnt[2] = {0, 0};
 
 ISR(TIMER1_OVF_vect) {
     if (tickPending < 255) tickPending++;
@@ -54,7 +56,9 @@ void servoSetTarget(ServoCh ch, uint8_t deg) {
 void servoUpdate() {
     for (uint8_t ch = 0; ch < 2; ch++) {
         uint8_t c = curAngle[ch], t = targetAngle[ch], s = STEP[ch];
-        if (c == t) continue;
+        if (c == t) { divCnt[ch] = 0; continue; }
+        if (++divCnt[ch] < EVERY[ch]) continue;
+        divCnt[ch] = 0;
         if (c < t) c = (t - c > s) ? c + s : t;
         else c = (c - t > s) ? c - s : t;
         curAngle[ch] = c;

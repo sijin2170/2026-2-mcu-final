@@ -368,7 +368,7 @@ static void handleCommand(const Command& c) {
     } else if (!strcmp(c.name, "LV")) {  // 테스트: 리프트 서보 각도
         if (!isIdle) return protoSendErr(ERR_STATE, c.name);
         if (!parseIntArg(c, 0, 180, v)) return protoSendErr(ERR_ARG, c.name);
-        servoWriteAngle(SV_LIFT, v);
+        servoSetTarget(SV_LIFT, v);  // 테스트도 실제 게임처럼 천천히 움직이게
         protoSend(ack);
     } else if (!strcmp(c.name, "MT")) {  // 테스트: 모터 PWM 1초
         if (!isIdle) return protoSendErr(ERR_STATE, c.name);

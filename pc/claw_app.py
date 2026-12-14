@@ -227,29 +227,15 @@ class App:
         op = ttk.LabelFrame(body, text=" OPERATOR ", padding=12)
         op.pack(side="left", fill="y", padx=(10, 0))
 
-        ttk.Label(op, text="성공률 (%)", style="Card.TLabel").grid(row=0, column=0, sticky="w")
-        self.rate_var = tk.IntVar(value=100)
-        ttk.Scale(op, from_=0, to=100, variable=self.rate_var, orient="horizontal", length=150,
-                  command=lambda v: self.rate_val.config(text=f"{int(float(v))}")).grid(row=0, column=1)
-        self.rate_val = ttk.Label(op, text="100", width=4, style="Card.TLabel")
-        self.rate_val.grid(row=0, column=2)
-        ttk.Button(op, text="적용", command=lambda: self.send(f"RATE,{self.rate_var.get()}")).grid(row=0, column=3)
-
+        self.rate_var = tk.IntVar(value=100)  # 성공률 설정 UI는 뺐고, 기록용 값만 남김
         ttk.Label(op, text="제한 시간 (초)", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=4)
         self.time_var = tk.IntVar(value=30)
         ttk.Spinbox(op, from_=5, to=60, textvariable=self.time_var, width=6).grid(row=1, column=1, sticky="w")
         ttk.Button(op, text="적용", command=lambda: self.send(f"TIME,{self.time_var.get()}")).grid(row=1, column=3)
 
-        ttk.Label(op, text="과열 기준 (°C)", style="Card.TLabel").grid(row=2, column=0, sticky="w")
-        self.tlim_var = tk.IntVar(value=45)
-        ttk.Spinbox(op, from_=20, to=80, textvariable=self.tlim_var, width=6).grid(row=2, column=1, sticky="w")
-        ttk.Button(op, text="적용", command=lambda: self.send(f"TLIM,{self.tlim_var.get()}")).grid(row=2, column=3)
-
         ttk.Separator(op).grid(row=3, column=0, columnspan=4, sticky="ew", pady=8)
         self.stats_lbl = ttk.Label(op, text="플레이 0 / 성공 0 (0%)", font=(FONT, 12, "bold"), style="Card.TLabel")
         self.stats_lbl.grid(row=4, column=0, columnspan=4, sticky="w")
-        self.rate_now_lbl = ttk.Label(op, text="현재 설정 성공률: -", style="Muted.TLabel")
-        self.rate_now_lbl.grid(row=5, column=0, columnspan=4, sticky="w")
         self.env_lbl = ttk.Label(op, text="온도 -  습도 -", font=(FONT, 12, "bold"), style="Card.TLabel")
         self.env_lbl.grid(row=6, column=0, columnspan=4, sticky="w", pady=(8, 2))
         self.chart = tk.Canvas(op, width=300, height=80, bg=SCREEN, highlightthickness=1, highlightbackground=LINE)
@@ -495,7 +481,6 @@ class App:
         low = state == "PLAY" and sec.isdigit() and int(sec) <= 5
         self.time_lbl.config(text=sec if state == "PLAY" else "--", fg=RED if low else TEXT)
         self.credit_lbl.config(text=f"COIN  {credits}")
-        self.rate_now_lbl.config(text=f"현재 설정 성공률: {rate}%")
         if state in ("IDLE", "PLAY"):
             self.result_lbl.config(text="")
         if state == "RELEASE" and self.m_state != "RELEASE":

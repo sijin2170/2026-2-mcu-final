@@ -122,9 +122,16 @@ class App:
         self.wins = 0
         self.rate = 100
         self.temps = deque(maxlen=60)
+        self.m_state = "IDLE"      # 게임 화면 애니메이션 상태
+        self.m_pos = None          # 초음파 위치(mm)
+        self.m_target = None
+        self.m_x = None            # 화면에서 캐리지 x (부드럽게 따라감)
+        self.m_lift = 0.0          # 0 = 올림, 1 = 내림
+        self.m_open = 1.0          # 1 = 벌림, 0 = 오므림
+        self.m_ball = None         # 떨어지는 상품 [x, y, 속도]
 
         root.title("미니 뽑기 머신")
-        root.geometry("1000x760")
+        root.geometry("1000x860")
         root.configure(bg=BG)
         self._style()
         self._build_ui()
@@ -133,6 +140,8 @@ class App:
         self.root.after(30, self.poll_rx)
         self.root.after(100, self.check_retries)
         self.root.after(1000, self.check_link)
+        self.root.after(500, self.poll_raw)
+        self.root.after(33, self.animate)
 
     # ---------- 화면 구성 ----------
     def _style(self):
@@ -196,15 +205,15 @@ class App:
         screen = tk.Frame(game, bg=SCREEN, highlightthickness=1, highlightbackground=LINE)
         screen.pack(fill="x")
         self.state_lbl = tk.Label(screen, text="-", font=(FONT, 22, "bold"), bg=SCREEN, fg=YELLOW)
-        self.state_lbl.pack(pady=(14, 0))
-        self.time_lbl = tk.Label(screen, text="--", font=("Consolas", 60, "bold"), bg=SCREEN, fg=TEXT)
+        self.state_lbl.pack(pady=(8, 0))
+        self.time_lbl = tk.Label(screen, text="--", font=("Consolas", 40, "bold"), bg=SCREEN, fg=TEXT)
         self.time_lbl.pack()
         self.credit_lbl = tk.Label(screen, text="COIN  0", font=(FONT, 14, "bold"), bg=SCREEN, fg=YELLOW)
         self.credit_lbl.pack(pady=(0, 6))
-        self.rail = tk.Canvas(screen, width=460, height=110, bg=SCREEN, highlightthickness=0)
-        self.rail.pack(pady=(0, 6))
-        self.result_lbl = tk.Label(screen, text="", font=(FONT, 26, "bold"), bg=SCREEN, fg=PINK)
-        self.result_lbl.pack(pady=(0, 12))
+        self.rail = tk.Canvas(screen, width=470, height=230, bg=SCREEN, highlightthickness=0)
+        self.rail.pack(pady=(0, 4))
+        self.result_lbl = tk.Label(screen, text="", font=(FONT, 20, "bold"), bg=SCREEN, fg=PINK)
+        self.result_lbl.pack(pady=(0, 2))
 
         btns = ttk.Frame(game, style="Card.TFrame")
         btns.pack(pady=(10, 4))
@@ -243,21 +252,31 @@ class App:
         self.rate_now_lbl.grid(row=5, column=0, columnspan=4, sticky="w")
         self.env_lbl = ttk.Label(op, text="온도 -  습도 -", font=(FONT, 12, "bold"), style="Card.TLabel")
         self.env_lbl.grid(row=6, column=0, columnspan=4, sticky="w", pady=(8, 2))
-        self.chart = tk.Canvas(op, width=300, height=110, bg=SCREEN, highlightthickness=1, highlightbackground=LINE)
+        self.chart = tk.Canvas(op, width=300, height=80, bg=SCREEN, highlightthickness=1, highlightbackground=LINE)
         self.chart.grid(row=7, column=0, columnspan=4)
-        ttk.Button(op, text="센서 원시값 (RAW)", command=lambda: self.send("RAW")).grid(
-            row=8, column=0, columnspan=4, sticky="ew", pady=(8, 0))
+
+        ttk.Label(op, text="센서 실시간 (0.5초마다 RAW)", style="Muted.TLabel").grid(
+            row=8, column=0, columnspan=4, sticky="w", pady=(10, 2))
+        self.sensor_rows = {}
+        for i, (key, name, color) in enumerate([("pot", "다이얼 A0", PINK), ("cds", "조도 A1", YELLOW),
+                                                ("dist", "거리 초음파", BLUE)]):
+            ttk.Label(op, text=name, style="Card.TLabel").grid(row=9 + i, column=0, sticky="w", pady=2)
+            bar = tk.Canvas(op, width=150, height=12, bg=SCREEN, highlightthickness=0)
+            bar.grid(row=9 + i, column=1, columnspan=2, sticky="w")
+            val = ttk.Label(op, text="-", width=7, style="Card.TLabel")
+            val.grid(row=9 + i, column=3, sticky="e")
+            self.sensor_rows[key] = (bar, val, color)
 
         # 아래: 로그와 콘솔
         bottom = ttk.LabelFrame(self.root, text=" LOG / CONSOLE ", padding=8)
-        bottom.pack(fill="both", padx=14, pady=(0, 12))
-        self.log = tk.Text(bottom, height=6, state="disabled", font=("Consolas", 10), bg=SCREEN, fg="#c9c3ef",
+        bottom.pack(side="bottom", fill="x", padx=14, pady=(0, 12), before=body)
+        self.log = tk.Text(bottom, height=5, state="disabled", font=("Consolas", 10), bg=SCREEN, fg="#c9c3ef",
                            insertbackground=TEXT, relief="flat", highlightthickness=1, highlightbackground=LINE)
         self.log.pack(fill="both", expand=True)
         row = ttk.Frame(bottom, style="Card.TFrame")
         row.pack(side="bottom", fill="x", pady=(6, 0), before=self.log)
         self.hide_st = tk.BooleanVar(value=True)
-        ttk.Checkbutton(row, text="상태(ST)·ACK,MV 숨기기", variable=self.hide_st).pack(side="left")
+        ttk.Checkbutton(row, text="ST·RAW·ACK 숨기기", variable=self.hide_st).pack(side="left")
         self.cmd_entry = ttk.Entry(row)
         self.cmd_entry.pack(side="left", fill="x", expand=True, padx=6)
         self.cmd_entry.bind("<Return>", lambda e: self.send_console())
@@ -328,6 +347,31 @@ class App:
             self.pending[name] = [body, time.time(), 1]
         if log:
             self.write_log(f"→ {body}")
+
+    def poll_raw(self):
+        if self.connected and self.last_rx:
+            self.send("RAW", log=False)
+        self.root.after(500, self.poll_raw)
+
+    def on_raw(self, f):
+        try:
+            pot, cds, dist = int(f[1]), int(f[2]), int(f[3])
+        except (ValueError, IndexError):
+            return
+        self.set_bar("pot", pot / 1023, str(pot))
+        self.set_bar("cds", cds / 1023, str(cds))
+        if dist < 0:
+            self.set_bar("dist", 0, "실패")
+        else:
+            self.set_bar("dist", (dist - POS_MIN) / (POS_MAX - POS_MIN), f"{dist}mm")
+
+    def set_bar(self, key, ratio, text):
+        bar, val, color = self.sensor_rows[key]
+        ratio = max(0.0, min(1.0, ratio))
+        bar.delete("all")
+        bar.create_rectangle(0, 0, 150, 12, fill=SCREEN, outline=LINE)
+        bar.create_rectangle(1, 1, 1 + 148 * ratio, 11, fill=color, outline="")
+        val.config(text=text)
 
     def send_console(self):
         text = self.cmd_entry.get().strip().upper()
@@ -424,6 +468,11 @@ class App:
             if not self.hide_st.get():
                 self.write_log(f"← {body}")
             return
+        if kind == "RAW" and len(f) >= 4:
+            self.on_raw(f)
+            if not self.hide_st.get():
+                self.write_log(f"← {body}")
+            return
         if kind == "ACK":
             self.pending.pop(f[1] if len(f) > 1 else "", None)
             if not (self.hide_st.get() and len(f) > 1 and f[1] == "MV"):
@@ -449,6 +498,9 @@ class App:
         self.rate_now_lbl.config(text=f"현재 설정 성공률: {rate}%")
         if state in ("IDLE", "PLAY"):
             self.result_lbl.config(text="")
+        if state == "RELEASE" and self.m_state != "RELEASE":
+            self.m_ball = [self.m_x or self.x_of(POS_HOME), 0.0, 0.0]  # 집게에서 상품이 떨어짐
+        self.m_state = state
         self.draw_rail(int(pos), int(target))
 
     def on_event(self, ev):
@@ -480,32 +532,93 @@ class App:
             w.writerow([datetime.now().isoformat(timespec="seconds"), result, self.rate_var.get()])
 
     # ---------- 그리기 ----------
+    # 게임 화면: 실제 기계를 앞에서 본 모습 (레일, 캐리지, 바퀴 모터, 리프트, 집게, 상품, 배출구)
     def x_of(self, mm):
         mm = max(POS_MIN, min(POS_MAX, mm))
-        return 40 + (mm - POS_MIN) * 380 / (POS_MAX - POS_MIN)
+        return 110 + (mm - POS_MIN) * 290 / (POS_MAX - POS_MIN)
 
     def draw_rail(self, pos, target):
+        self.m_pos, self.m_target = pos, target
+
+    def animate(self):
+        st = self.m_state
+        lift_t = 1.0 if st in ("DOWN", "GRAB") else 0.0
+        open_t = 0.0 if st in ("GRAB", "UP", "RETURN") else 1.0
+        self.m_lift += (lift_t - self.m_lift) * 0.08
+        self.m_open += (open_t - self.m_open) * 0.15
+        if self.m_pos is not None and self.m_pos >= 0:
+            tx = self.x_of(self.m_pos)
+            self.m_x = tx if self.m_x is None else self.m_x + (tx - self.m_x) * 0.25
+        if self.m_ball:
+            self.m_ball[2] += 0.6
+            self.m_ball[1] += self.m_ball[2]
+            if self.m_ball[1] > 160:
+                self.m_ball = None
+        self.draw_machine()
+        self.root.after(33, self.animate)
+
+    def draw_machine(self):
         c = self.rail
         c.delete("all")
-        c.create_rectangle(20, 22, 440, 26, fill="#8a7a55", outline="")
-        c.create_rectangle(20, 30, 440, 34, fill="#b39d6b", outline="")
-        c.create_rectangle(16, 14, 22, 100, fill=LINE, outline="")
-        c.create_rectangle(438, 14, 444, 100, fill=LINE, outline="")
+        W, H = 470, 230
+        floor = 194
+        # 상자 테두리와 선반
+        c.create_rectangle(14, 8, W - 14, H - 6, outline=LINE, width=2)
+        c.create_rectangle(16, floor, W - 16, floor + 6, fill="#2f2a52", outline="")
+        # 배출구 통로 (왼쪽)
         hx = self.x_of(POS_HOME)
-        c.create_rectangle(hx - 22, 82, hx + 22, 100, fill="#3a2a10", outline=YELLOW)
-        c.create_text(hx, 91, text="배출구", font=(FONT, 8, "bold"), fill=YELLOW)
-        if target is not None:
-            tx = self.x_of(target)
-            c.create_polygon(tx - 6, 4, tx + 6, 4, tx, 13, fill=PINK)
-        if pos is not None and pos >= 0:
-            px = self.x_of(pos)
-            c.create_rectangle(px - 20, 20, px + 20, 38, fill="#5b4fd1", outline=BLUE)
-            c.create_line(px, 38, px, 58, width=3, fill=MUTED)
-            c.create_line(px, 58, px - 9, 72, width=3, fill=MUTED)
-            c.create_line(px, 58, px + 9, 72, width=3, fill=MUTED)
-            c.create_text(px + 26, 52, text=f"{pos}mm", anchor="w", font=("Consolas", 9), fill=MUTED)
-        elif pos is not None:
-            c.create_text(230, 55, text="위치 측정 실패", fill=RED, font=(FONT, 10, "bold"))
+        c.create_rectangle(hx - 30, floor - 2, hx + 30, floor + 8, fill=SCREEN, outline="")
+        c.create_polygon(hx - 30, floor + 6, hx + 30, floor + 6, hx + 30, H - 8, hx - 30, H - 24,
+                         fill="#3a2a10", outline=YELLOW)
+        c.create_text(hx, floor + 20, text="배출구", font=(FONT, 8, "bold"), fill=YELLOW)
+        # 상품 (오른쪽 받침 위)
+        for x, col in ((300, PINK), (345, MINT), (390, YELLOW)):
+            c.create_rectangle(x - 9, floor - 8, x + 9, floor, fill="#4a4377", outline="")
+            c.create_oval(x - 14, floor - 34, x + 14, floor - 6, fill=col, outline="")
+        # 초음파 센서 (왼쪽 벽)
+        c.create_rectangle(16, 38, 30, 62, fill="#4b6cb7", outline="")
+        c.create_oval(24, 40, 34, 50, fill="#c9d3dd", outline="")
+        c.create_oval(24, 51, 34, 61, fill="#c9d3dd", outline="")
+        # 레일 2줄 (젓가락)
+        c.create_rectangle(16, 40, W - 16, 45, fill="#8a7a55", outline="")
+        c.create_rectangle(16, 47, W - 16, 52, fill="#b39d6b", outline="")
+        # 목표 위치 화살표
+        if self.m_target is not None:
+            tx = self.x_of(self.m_target)
+            c.create_polygon(tx - 6, 12, tx + 6, 12, tx, 22, fill=PINK)
+        if self.m_x is None:
+            if self.m_pos is not None and self.m_pos < 0:
+                c.create_text(W / 2, 120, text="위치 측정 실패", fill=RED, font=(FONT, 11, "bold"))
+            return
+        x = self.m_x
+        # 초음파 빔
+        c.create_line(34, 56, x - 36, 56, fill=BLUE, dash=(3, 4))
+        # 캐리지: 빨대 + 판 + 반사판
+        c.create_rectangle(x - 34, 38, x + 34, 54, fill="#1f6b45", outline="")
+        c.create_rectangle(x - 36, 54, x + 36, 62, fill="#efe9da", outline="")
+        c.create_rectangle(x - 38, 56, x - 34, 80, fill="#efe9da", outline="")
+        # 바퀴 모터 (오른쪽 끝)
+        c.create_rectangle(x + 34, 26, x + 52, 40, fill="#9aa0a8", outline="")
+        c.create_oval(x + 36, 33, x + 48, 45, fill="#2a2a2a", outline="#555")
+        # 리프트: 서보 + 팔 + 받침대 + 세로 막대
+        lift = self.m_lift
+        top = 18 + lift * 34
+        c.create_rectangle(x - 34, 14, x - 16, 30, fill="#3b5bdb", outline="")
+        c.create_line(x - 25, 22, x - 4, top + 6, width=4, fill="#c9a26a")
+        c.create_rectangle(x - 10, top, x + 10, top + 5, fill="#efe9da", outline="")
+        rod_bot = top + 92
+        c.create_line(x, top + 5, x, rod_bot, width=4, fill="#c9a26a")
+        # 집게: 서보 + 고정 손가락 + 움직이는 손가락
+        c.create_rectangle(x - 9, rod_bot, x + 9, rod_bot + 16, fill="#3b5bdb", outline="")
+        fy = rod_bot + 16
+        c.create_line(x - 7, fy, x - 11, fy + 30, width=4, fill="#c9a26a")
+        ox = 4 + 14 * self.m_open
+        c.create_line(x + 6, fy - 4, x + ox, fy + 30, width=4, fill="#c9a26a")
+        if self.m_state in ("UP", "RETURN"):
+            c.create_oval(x - 11, fy + 14, x + 13, fy + 38, fill=PINK, outline="")
+        if self.m_ball:
+            bx, by = self.m_ball[0], fy + 26 + self.m_ball[1]
+            c.create_oval(bx - 12, by - 12, bx + 12, by + 12, fill=PINK, outline="")
 
     def draw_chart(self):
         c = self.chart
@@ -513,7 +626,7 @@ class App:
         if len(self.temps) < 2:
             return
         lo, hi = min(self.temps) - 1, max(self.temps) + 1
-        w, h = 300, 110
+        w, h = 300, 80
         pts = []
         for i, t in enumerate(self.temps):
             pts += [10 + i * (w - 20) / (self.temps.maxlen - 1), h - 10 - (t - lo) * (h - 20) / (hi - lo)]

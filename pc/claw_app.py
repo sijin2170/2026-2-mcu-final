@@ -555,10 +555,6 @@ class App:
         # 레일 2줄 (젓가락)
         c.create_rectangle(16, 40, W - 16, 45, fill="#8a7a55", outline="")
         c.create_rectangle(16, 47, W - 16, 52, fill="#b39d6b", outline="")
-        # 목표 위치 화살표
-        if self.m_target is not None:
-            tx = self.x_of(self.m_target)
-            c.create_polygon(tx - 6, 12, tx + 6, 12, tx, 22, fill=PINK)
         if self.m_x is None:
             if self.m_pos is not None and self.m_pos < 0:
                 c.create_text(W / 2, 120, text="위치 측정 실패", fill=RED, font=(FONT, 11, "bold"))
@@ -570,6 +566,13 @@ class App:
         c.create_rectangle(x - 34, 38, x + 34, 54, fill="#1f6b45", outline="")
         c.create_rectangle(x - 36, 54, x + 36, 62, fill="#efe9da", outline="")
         c.create_rectangle(x - 38, 56, x - 34, 80, fill="#efe9da", outline="")
+        # 이동 방향 표시 (목표가 8mm 넘게 떨어져 있을 때만)
+        if self.m_target is not None and self.m_pos is not None and self.m_pos >= 0:
+            d = self.m_target - self.m_pos
+            if d > 8:
+                c.create_polygon(x + 60, 37, x + 60, 57, x + 74, 47, fill=MINT)
+            elif d < -8:
+                c.create_polygon(x - 46, 37, x - 46, 57, x - 60, 47, fill=MINT)
         # 바퀴 모터 (오른쪽 끝)
         c.create_rectangle(x + 34, 26, x + 52, 40, fill="#9aa0a8", outline="")
         c.create_oval(x + 36, 33, x + 48, 45, fill="#2a2a2a", outline="#555")

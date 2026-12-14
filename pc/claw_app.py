@@ -20,7 +20,7 @@ import serial
 import serial.tools.list_ports
 
 BAUD = 38400
-POS_MIN, POS_MAX, POS_HOME = 50, 250, 50   # 펌웨어 config.h와 같은 값으로 맞출 것
+POS_MIN, POS_MAX, POS_HOME = 18, 176, 18   # 펌웨어 config.h와 같은 값으로 맞출 것
 RETRY_CMDS = {"COIN", "DROP", "RATE", "TIME", "TLIM", "STOP", "RESET"}  # ACK 없으면 재전송
 RETRY_SEC = 0.4
 MAX_TRIES = 3
@@ -31,6 +31,22 @@ STATE_KO = {
     "RETURN": "배출구로 운반 중",
     "RELEASE": "놓는 중", "CHECK": "판정 중", "RESULT": "결과", "ERROR": "에러 - 정지됨",
 }
+# ---------------- 화면 색 (오락실 느낌의 어두운 테마) ----------------
+BG = "#1b1830"        # 창 배경
+PANEL = "#26223f"     # 카드 배경
+SCREEN = "#120f22"    # 게임 화면 / 그래프 배경
+LINE = "#3b3561"      # 테두리
+TEXT = "#f4f1ff"
+MUTED = "#9d97c4"
+PINK = "#ff5c8a"
+YELLOW = "#ffd166"
+MINT = "#2ec4b6"
+RED = "#ff6b6b"
+BLUE = "#7aa2ff"
+FONT = "Malgun Gothic"
+STATE_COLOR = {"IDLE": YELLOW, "PLAY": MINT, "ERROR": RED, "RESULT": PINK}
+LINK_COLOR = {"gray": MUTED, "green": MINT, "red": RED, "orange": YELLOW}
+
 ERR_KO = {"1": "알 수 없는 명령", "2": "인자 오류", "3": "형식/체크섬 오류",
           "4": "길이 초과", "5": "현재 상태에서 불가"}
 
@@ -108,7 +124,9 @@ class App:
         self.temps = deque(maxlen=60)
 
         root.title("미니 뽑기 머신")
-        root.geometry("980x680")
+        root.geometry("1000x760")
+        root.configure(bg=BG)
+        self._style()
         self._build_ui()
         self._bind_keys()
         self.refresh_ports()
@@ -117,8 +135,48 @@ class App:
         self.root.after(1000, self.check_link)
 
     # ---------- 화면 구성 ----------
+    def _style(self):
+        st = ttk.Style(self.root)
+        st.theme_use("clam")
+        st.configure(".", background=BG, foreground=TEXT, font=(FONT, 10), bordercolor=LINE,
+                     lightcolor=LINE, darkcolor=LINE, troughcolor=SCREEN, fieldbackground=SCREEN,
+                     selectbackground=PINK, selectforeground=TEXT, insertcolor=TEXT)
+        st.configure("TFrame", background=BG)
+        st.configure("Card.TFrame", background=PANEL)
+        st.configure("TLabel", background=BG, foreground=TEXT)
+        st.configure("Card.TLabel", background=PANEL, foreground=TEXT)
+        st.configure("Muted.TLabel", background=PANEL, foreground=MUTED)
+        st.configure("Title.TLabel", background=BG, foreground=PINK, font=(FONT, 18, "bold"))
+        st.configure("Sub.TLabel", background=BG, foreground=MUTED, font=(FONT, 10))
+        st.configure("TLabelframe", background=PANEL, bordercolor=LINE, relief="solid", borderwidth=1)
+        st.configure("TLabelframe.Label", background=PANEL, foreground=YELLOW, font=(FONT, 11, "bold"))
+        st.configure("TButton", background=LINE, foreground=TEXT, borderwidth=0, padding=(12, 6),
+                     font=(FONT, 10, "bold"), focuscolor=LINE)
+        st.map("TButton", background=[("active", "#4a4377"), ("pressed", PINK)])
+        st.configure("Accent.TButton", background=PINK, foreground="#1b1830")
+        st.map("Accent.TButton", background=[("active", "#ff7ea3"), ("pressed", "#e0446f")])
+        st.configure("Go.TButton", background=MINT, foreground="#10241f")
+        st.map("Go.TButton", background=[("active", "#4fd8cb"), ("pressed", "#20a396")])
+        st.configure("Danger.TButton", background=RED, foreground="#2a0d0d")
+        st.map("Danger.TButton", background=[("active", "#ff8a8a"), ("pressed", "#e04f4f")])
+        st.configure("TCheckbutton", background=PANEL, foreground=MUTED)
+        st.map("TCheckbutton", background=[("active", PANEL)])
+        st.configure("TCombobox", fieldbackground=SCREEN, background=LINE, foreground=TEXT, arrowcolor=TEXT)
+        st.map("TCombobox", fieldbackground=[("readonly", SCREEN)], foreground=[("readonly", TEXT)])
+        self.root.option_add("*TCombobox*Listbox.background", SCREEN)
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
+        st.configure("TSpinbox", fieldbackground=SCREEN, background=LINE, foreground=TEXT, arrowcolor=TEXT)
+        st.configure("TEntry", fieldbackground=SCREEN, foreground=TEXT)
+        st.configure("Horizontal.TScale", background=PINK, troughcolor=SCREEN)
+        st.configure("TSeparator", background=LINE)
+
     def _build_ui(self):
-        top = ttk.Frame(self.root, padding=6)
+        head = ttk.Frame(self.root, padding=(14, 10, 14, 0))
+        head.pack(fill="x")
+        ttk.Label(head, text="MINI CLAW", style="Title.TLabel").pack(side="left")
+        ttk.Label(head, text="  미니 뽑기 머신 컨트롤러", style="Sub.TLabel").pack(side="left", pady=(6, 0))
+
+        top = ttk.Frame(self.root, padding=(14, 8))
         top.pack(fill="x")
         ttk.Label(top, text="포트").pack(side="left")
         self.port_cb = ttk.Combobox(top, width=18, state="readonly")
@@ -126,82 +184,85 @@ class App:
         ttk.Button(top, text="새로고침", command=self.refresh_ports).pack(side="left")
         self.conn_btn = ttk.Button(top, text="연결", command=self.toggle_connect)
         self.conn_btn.pack(side="left", padx=4)
-        self.link_lbl = ttk.Label(top, text="연결 안 됨", foreground="gray")
+        self.link_lbl = ttk.Label(top, text="● 연결 안 됨", foreground=MUTED)
         self.link_lbl.pack(side="left", padx=10)
 
-        body = ttk.Frame(self.root, padding=6)
+        body = ttk.Frame(self.root, padding=(14, 0, 14, 8))
         body.pack(fill="both", expand=True)
 
         # 왼쪽: 게임 화면
-        game = ttk.LabelFrame(body, text="게임", padding=10)
+        game = ttk.LabelFrame(body, text=" GAME ", padding=12)
         game.pack(side="left", fill="both", expand=True)
-        self.state_lbl = ttk.Label(game, text="-", font=("", 24, "bold"))
-        self.state_lbl.pack(pady=(0, 4))
-        self.time_lbl = ttk.Label(game, text="--", font=("", 56, "bold"))
+        screen = tk.Frame(game, bg=SCREEN, highlightthickness=1, highlightbackground=LINE)
+        screen.pack(fill="x")
+        self.state_lbl = tk.Label(screen, text="-", font=(FONT, 22, "bold"), bg=SCREEN, fg=YELLOW)
+        self.state_lbl.pack(pady=(14, 0))
+        self.time_lbl = tk.Label(screen, text="--", font=("Consolas", 60, "bold"), bg=SCREEN, fg=TEXT)
         self.time_lbl.pack()
-        self.credit_lbl = ttk.Label(game, text="코인: 0", font=("", 16))
-        self.credit_lbl.pack(pady=4)
-        self.rail = tk.Canvas(game, width=440, height=90, bg="white", highlightthickness=0)
-        self.rail.pack(pady=8)
-        self.result_lbl = ttk.Label(game, text="", font=("", 28, "bold"))
-        self.result_lbl.pack(pady=4)
+        self.credit_lbl = tk.Label(screen, text="COIN  0", font=(FONT, 14, "bold"), bg=SCREEN, fg=YELLOW)
+        self.credit_lbl.pack(pady=(0, 6))
+        self.rail = tk.Canvas(screen, width=460, height=110, bg=SCREEN, highlightthickness=0)
+        self.rail.pack(pady=(0, 6))
+        self.result_lbl = tk.Label(screen, text="", font=(FONT, 26, "bold"), bg=SCREEN, fg=PINK)
+        self.result_lbl.pack(pady=(0, 12))
 
-        btns = ttk.Frame(game)
-        btns.pack(pady=6)
-        ttk.Button(btns, text="코인 (C)", command=lambda: self.send("COIN")).pack(side="left", padx=3)
-        ttk.Button(btns, text="집기 (Space)", command=lambda: self.send("DROP")).pack(side="left", padx=3)
-        ttk.Button(btns, text="비상정지 (Esc)", command=lambda: self.send("STOP")).pack(side="left", padx=3)
-        ttk.Button(btns, text="리셋 (R)", command=lambda: self.send("RESET")).pack(side="left", padx=3)
-        ttk.Label(game, text="← → 키를 누르고 있으면 캐리지가 움직입니다", foreground="gray").pack()
+        btns = ttk.Frame(game, style="Card.TFrame")
+        btns.pack(pady=(10, 4))
+        ttk.Button(btns, text="코인 (C)", style="Accent.TButton", command=lambda: self.send("COIN")).pack(side="left", padx=4)
+        ttk.Button(btns, text="집기 (Space)", style="Go.TButton", command=lambda: self.send("DROP")).pack(side="left", padx=4)
+        ttk.Button(btns, text="비상정지 (Esc)", style="Danger.TButton", command=lambda: self.send("STOP")).pack(side="left", padx=4)
+        ttk.Button(btns, text="리셋 (R)", command=lambda: self.send("RESET")).pack(side="left", padx=4)
+        ttk.Label(game, text="← → 키를 누르고 있으면 캐리지가 움직입니다", style="Muted.TLabel").pack()
 
         # 오른쪽: 운영자 패널
-        op = ttk.LabelFrame(body, text="운영자", padding=10)
-        op.pack(side="left", fill="y", padx=(8, 0))
+        op = ttk.LabelFrame(body, text=" OPERATOR ", padding=12)
+        op.pack(side="left", fill="y", padx=(10, 0))
 
-        ttk.Label(op, text="성공률 (%)").grid(row=0, column=0, sticky="w")
+        ttk.Label(op, text="성공률 (%)", style="Card.TLabel").grid(row=0, column=0, sticky="w")
         self.rate_var = tk.IntVar(value=100)
         ttk.Scale(op, from_=0, to=100, variable=self.rate_var, orient="horizontal", length=150,
                   command=lambda v: self.rate_val.config(text=f"{int(float(v))}")).grid(row=0, column=1)
-        self.rate_val = ttk.Label(op, text="100", width=4)
+        self.rate_val = ttk.Label(op, text="100", width=4, style="Card.TLabel")
         self.rate_val.grid(row=0, column=2)
         ttk.Button(op, text="적용", command=lambda: self.send(f"RATE,{self.rate_var.get()}")).grid(row=0, column=3)
 
-        ttk.Label(op, text="제한 시간 (초)").grid(row=1, column=0, sticky="w", pady=4)
+        ttk.Label(op, text="제한 시간 (초)", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=4)
         self.time_var = tk.IntVar(value=30)
         ttk.Spinbox(op, from_=5, to=60, textvariable=self.time_var, width=6).grid(row=1, column=1, sticky="w")
         ttk.Button(op, text="적용", command=lambda: self.send(f"TIME,{self.time_var.get()}")).grid(row=1, column=3)
 
-        ttk.Label(op, text="과열 기준 (°C)").grid(row=2, column=0, sticky="w")
+        ttk.Label(op, text="과열 기준 (°C)", style="Card.TLabel").grid(row=2, column=0, sticky="w")
         self.tlim_var = tk.IntVar(value=45)
         ttk.Spinbox(op, from_=20, to=80, textvariable=self.tlim_var, width=6).grid(row=2, column=1, sticky="w")
         ttk.Button(op, text="적용", command=lambda: self.send(f"TLIM,{self.tlim_var.get()}")).grid(row=2, column=3)
 
         ttk.Separator(op).grid(row=3, column=0, columnspan=4, sticky="ew", pady=8)
-        self.stats_lbl = ttk.Label(op, text="플레이 0 / 성공 0 (0%)", font=("", 12))
+        self.stats_lbl = ttk.Label(op, text="플레이 0 / 성공 0 (0%)", font=(FONT, 12, "bold"), style="Card.TLabel")
         self.stats_lbl.grid(row=4, column=0, columnspan=4, sticky="w")
-        self.rate_now_lbl = ttk.Label(op, text="현재 설정 성공률: -")
+        self.rate_now_lbl = ttk.Label(op, text="현재 설정 성공률: -", style="Muted.TLabel")
         self.rate_now_lbl.grid(row=5, column=0, columnspan=4, sticky="w")
-        self.env_lbl = ttk.Label(op, text="온도 -  습도 -", font=("", 12))
+        self.env_lbl = ttk.Label(op, text="온도 -  습도 -", font=(FONT, 12, "bold"), style="Card.TLabel")
         self.env_lbl.grid(row=6, column=0, columnspan=4, sticky="w", pady=(8, 2))
-        self.chart = tk.Canvas(op, width=300, height=110, bg="white", highlightthickness=0)
+        self.chart = tk.Canvas(op, width=300, height=110, bg=SCREEN, highlightthickness=1, highlightbackground=LINE)
         self.chart.grid(row=7, column=0, columnspan=4)
         ttk.Button(op, text="센서 원시값 (RAW)", command=lambda: self.send("RAW")).grid(
             row=8, column=0, columnspan=4, sticky="ew", pady=(8, 0))
 
         # 아래: 로그와 콘솔
-        bottom = ttk.LabelFrame(self.root, text="통신 로그 / 콘솔", padding=6)
-        bottom.pack(fill="both", padx=6, pady=(0, 6))
-        self.log = tk.Text(bottom, height=9, state="disabled", font=("Consolas", 10))
+        bottom = ttk.LabelFrame(self.root, text=" LOG / CONSOLE ", padding=8)
+        bottom.pack(fill="both", padx=14, pady=(0, 12))
+        self.log = tk.Text(bottom, height=6, state="disabled", font=("Consolas", 10), bg=SCREEN, fg="#c9c3ef",
+                           insertbackground=TEXT, relief="flat", highlightthickness=1, highlightbackground=LINE)
         self.log.pack(fill="both", expand=True)
-        row = ttk.Frame(bottom)
-        row.pack(fill="x", pady=(4, 0))
+        row = ttk.Frame(bottom, style="Card.TFrame")
+        row.pack(side="bottom", fill="x", pady=(6, 0), before=self.log)
         self.hide_st = tk.BooleanVar(value=True)
         ttk.Checkbutton(row, text="상태(ST)·ACK,MV 숨기기", variable=self.hide_st).pack(side="left")
         self.cmd_entry = ttk.Entry(row)
         self.cmd_entry.pack(side="left", fill="x", expand=True, padx=6)
         self.cmd_entry.bind("<Return>", lambda e: self.send_console())
-        ttk.Button(row, text="보내기", command=self.send_console).pack(side="left")
-        ttk.Label(row, text="예: SV,90  LV,90  MT,120  BZ,1000  RAW", foreground="gray").pack(side="left", padx=6)
+        ttk.Button(row, text="보내기", style="Accent.TButton", command=self.send_console).pack(side="left")
+        ttk.Label(row, text="예: SV,90  LV,90  MT,120  BZ,1000  RAW", style="Muted.TLabel").pack(side="left", padx=6)
 
         self.draw_rail(None, None)
 
@@ -231,7 +292,7 @@ class App:
             self.link.close()
             self.connected = False
             self.conn_btn.config(text="연결")
-            self.link_lbl.config(text="연결 안 됨", foreground="gray")
+            self.link_lbl.config(text="● 연결 안 됨", foreground=MUTED)
             return
         port = self.port_cb.get()
         if not port:
@@ -244,16 +305,16 @@ class App:
             return
         self.connected = True
         self.conn_btn.config(text="해제")
-        self.link_lbl.config(text="보드 재시작 대기...", foreground="orange")
+        self.link_lbl.config(text="● 보드 재시작 대기...", foreground=YELLOW)
         self.write_log(f"{port} 연결 ({BAUD} 8N1)")
         self.root.after(2000, lambda: self.send("GET"))  # 연결 시 UNO가 리셋되므로 잠시 대기
 
     def check_link(self):
         if self.connected and self.last_rx:
             if time.time() - self.last_rx > 2:
-                self.link_lbl.config(text="응답 없음", foreground="red")
+                self.link_lbl.config(text="● 응답 없음", foreground=RED)
             else:
-                self.link_lbl.config(text="연결됨", foreground="green")
+                self.link_lbl.config(text="● 연결됨", foreground=MINT)
         self.root.after(1000, self.check_link)
 
     # ---------- 송신 ----------
@@ -381,9 +442,10 @@ class App:
 
     def on_status(self, f):
         _, state, pos, target, sec, credits, rate = f[:7]
-        self.state_lbl.config(text=STATE_KO.get(state, state))
-        self.time_lbl.config(text=sec if state == "PLAY" else "--")
-        self.credit_lbl.config(text=f"코인: {credits}")
+        self.state_lbl.config(text=STATE_KO.get(state, state), fg=STATE_COLOR.get(state, PINK))
+        low = state == "PLAY" and sec.isdigit() and int(sec) <= 5
+        self.time_lbl.config(text=sec if state == "PLAY" else "--", fg=RED if low else TEXT)
+        self.credit_lbl.config(text=f"COIN  {credits}")
         self.rate_now_lbl.config(text=f"현재 설정 성공률: {rate}%")
         if state in ("IDLE", "PLAY"):
             self.result_lbl.config(text="")
@@ -394,15 +456,15 @@ class App:
             self.plays += 1
             if ev == "WIN":
                 self.wins += 1
-                self.result_lbl.config(text="당첨!", foreground="#1D9E75")
+                self.result_lbl.config(text="당첨!", fg=MINT)
             else:
-                self.result_lbl.config(text="꽝", foreground="#A32D2D")
+                self.result_lbl.config(text="꽝", fg=RED)
             pct = self.wins * 100 // self.plays
             self.stats_lbl.config(text=f"플레이 {self.plays} / 성공 {self.wins} ({pct}%)")
             self.save_play(ev)
         elif ev in ("HOT", "ESTOP", "MOVE_TIMEOUT"):
             msg = {"HOT": "과열 정지", "ESTOP": "비상정지", "MOVE_TIMEOUT": "이동 시간 초과"}[ev]
-            self.result_lbl.config(text=msg, foreground="#A32D2D")
+            self.result_lbl.config(text=msg, fg=RED)
 
     def on_env(self, t, h):
         self.env_lbl.config(text=f"온도 {t:.1f}°C  습도 {h:.1f}%")
@@ -420,25 +482,30 @@ class App:
     # ---------- 그리기 ----------
     def x_of(self, mm):
         mm = max(POS_MIN, min(POS_MAX, mm))
-        return 20 + (mm - POS_MIN) * 400 / (POS_MAX - POS_MIN)
+        return 40 + (mm - POS_MIN) * 380 / (POS_MAX - POS_MIN)
 
     def draw_rail(self, pos, target):
         c = self.rail
         c.delete("all")
-        c.create_line(20, 30, 420, 30, width=4, fill="#888")
+        c.create_rectangle(20, 22, 440, 26, fill="#8a7a55", outline="")
+        c.create_rectangle(20, 30, 440, 34, fill="#b39d6b", outline="")
+        c.create_rectangle(16, 14, 22, 100, fill=LINE, outline="")
+        c.create_rectangle(438, 14, 444, 100, fill=LINE, outline="")
         hx = self.x_of(POS_HOME)
-        c.create_rectangle(hx - 14, 62, hx + 14, 84, outline="#BA7517")
-        c.create_text(hx, 73, text="배출구", font=("", 8), fill="#854F0B")
+        c.create_rectangle(hx - 22, 82, hx + 22, 100, fill="#3a2a10", outline=YELLOW)
+        c.create_text(hx, 91, text="배출구", font=(FONT, 8, "bold"), fill=YELLOW)
         if target is not None:
             tx = self.x_of(target)
-            c.create_polygon(tx - 6, 8, tx + 6, 8, tx, 18, fill="#534AB7")
+            c.create_polygon(tx - 6, 4, tx + 6, 4, tx, 13, fill=PINK)
         if pos is not None and pos >= 0:
             px = self.x_of(pos)
-            c.create_rectangle(px - 16, 22, px + 16, 40, fill="#CECBF6", outline="#534AB7")
-            c.create_line(px, 40, px, 58, width=3)
-            c.create_text(px, 52, text=f"{pos}mm", anchor="w", font=("", 8))
+            c.create_rectangle(px - 20, 20, px + 20, 38, fill="#5b4fd1", outline=BLUE)
+            c.create_line(px, 38, px, 58, width=3, fill=MUTED)
+            c.create_line(px, 58, px - 9, 72, width=3, fill=MUTED)
+            c.create_line(px, 58, px + 9, 72, width=3, fill=MUTED)
+            c.create_text(px + 26, 52, text=f"{pos}mm", anchor="w", font=("Consolas", 9), fill=MUTED)
         elif pos is not None:
-            c.create_text(220, 52, text="위치 측정 실패", fill="red")
+            c.create_text(230, 55, text="위치 측정 실패", fill=RED, font=(FONT, 10, "bold"))
 
     def draw_chart(self):
         c = self.chart
@@ -450,9 +517,11 @@ class App:
         pts = []
         for i, t in enumerate(self.temps):
             pts += [10 + i * (w - 20) / (self.temps.maxlen - 1), h - 10 - (t - lo) * (h - 20) / (hi - lo)]
-        c.create_line(*pts, fill="#D85A30", width=2)
-        c.create_text(4, 6, text=f"{hi:.0f}°", anchor="nw", font=("", 8))
-        c.create_text(4, h - 4, text=f"{lo:.0f}°", anchor="sw", font=("", 8))
+        for gy in (h / 3, 2 * h / 3):
+            c.create_line(0, gy, w, gy, fill=LINE, dash=(2, 4))
+        c.create_line(*pts, fill=PINK, width=2)
+        c.create_text(4, 6, text=f"{hi:.0f}°", anchor="nw", font=(FONT, 8), fill=MUTED)
+        c.create_text(4, h - 4, text=f"{lo:.0f}°", anchor="sw", font=(FONT, 8), fill=MUTED)
 
     def write_log(self, text):
         self.log.config(state="normal")

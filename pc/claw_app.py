@@ -272,6 +272,9 @@ class App:
 
     def _bind_keys(self):
         r = self.root
+        # 스페이스는 '집기' 전용: 마지막에 누른 버튼(연결/해제 등)이 스페이스로 같이 눌리지 않게 막는다
+        for cls in ("TButton", "TCheckbutton", "Button", "Checkbutton"):
+            r.unbind_class(cls, "<Key-space>")
         r.bind("<KeyPress-Left>", lambda e: self.on_arrow(e, "L"))
         r.bind("<KeyPress-Right>", lambda e: self.on_arrow(e, "R"))
         r.bind("<KeyRelease-Left>", lambda e: self.on_arrow_up(e, "L"))

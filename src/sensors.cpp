@@ -33,8 +33,9 @@ static int usMeasureOnce() {
     digitalWrite(PIN_US_TRIG, HIGH);
     delayMicroseconds(10);
     digitalWrite(PIN_US_TRIG, LOW);
-    // 레일 길이가 짧으니 4ms(약 68cm)까지만 기다린다
-    unsigned long dur = pulseIn(PIN_US_ECHO, HIGH, 4000UL);
+    // pulseIn 제한시간에는 ECHO가 올라오기 전 대기도 포함된다.
+    // 일부 모듈은 ECHO 시작이 3ms 이상 늦어서 4ms로는 약 12cm까지만 잡혔다 → 25ms로 늘림
+    unsigned long dur = pulseIn(PIN_US_ECHO, HIGH, 25000UL);
     if (dur == 0) return -1;
     return (int)(dur * 343UL / 2000UL);  // 음속 343m/s, 왕복이므로 /2
 }

@@ -12,7 +12,7 @@
 #define PIN_MOTOR_IN1   7    // TB6612 AIN1
 #define PIN_MOTOR_IN2   8    // TB6612 AIN2
 #define PIN_SERVO       9    // 집게 서보 신호 (Timer1 OC1A)
-#define PIN_LED_YELLOW  13   // 게임 진행 중 LED (보드 내장 LED도 같이 켜짐)
+#define PIN_LED_YELLOW  13   // 대기 중(시작 전) LED (보드 내장 LED도 같이 켜짐)
 #define PIN_BUZZER      11   // 수동 부저 (Timer2 OC2A)
 #define PIN_RELAY       12   // 릴레이 IN (모터 전원 인터록)
 #define PIN_SERVO_LIFT  10   // 리프트 서보 신호 (Timer1 OC1B)
@@ -21,7 +21,7 @@
 #define PIN_US_TRIG     A2   // 초음파 TRIG
 #define PIN_US_ECHO     A3   // 초음파 ECHO
 #define PIN_LED_CHUTE   A4   // 배출구 광원 LED
-#define PIN_LED_GREEN   A5   // 플레이 가능 LED (에러는 NeoPixel 빨간 깜빡임으로 표시)
+#define PIN_LED_GREEN   A5   // 게임 진행 중 LED (에러는 NeoPixel 빨간 깜빡임으로 표시)
 
 // ================= 통신 =================
 // NeoPixel 갱신(strip.show) 중에는 인터럽트가 꺼져 수신 바이트가 밀릴 수 있다.

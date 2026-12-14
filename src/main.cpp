@@ -111,7 +111,7 @@ static void enterState(State s) {
             servoSetTarget(SV_CLAW, CLAW_OPEN);
             servoSetTarget(SV_LIFT, LIFT_UP);
             fxSetMode(FX_IDLE);
-            ledsSet(true, false);
+            ledsSet(false, true);  // 대기: 노랑
             break;
 
         case S_PLAY:
@@ -121,7 +121,7 @@ static void enterState(State s) {
             remoteUntil = 0;
             riggedLose = (uint8_t)random(100) >= rate;
             fxSetMode(FX_PLAY);
-            ledsSet(false, true);
+            ledsSet(true, false);  // 게임 시작: 초록
             buzzerPlay(SFX_START);
             sendEvent("START");
             break;

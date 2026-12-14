@@ -36,13 +36,13 @@ docs/protocol.md      UART 프로토콜 명세
 | D2 | 코인 버튼 → GND | D10 | 리프트 서보 신호 (OC1B) |
 | D3 | 집기 버튼 → GND | D11 | 수동 부저 + |
 | D4 | DHT22 DATA | D12 | 릴레이 IN |
-| D5 | TB6612 PWMA | D13 | 노랑 LED (게임 중) |
+| D5 | TB6612 PWMA | D13 | 노랑 LED (대기 중) |
 | D6 | NeoPixel DIN (220Ω 직렬) | A0 | 가변저항 가운데 핀 |
 | D7 | TB6612 AIN1 | A1 | 조도센서 분압점 |
 | D8 | TB6612 AIN2 | A2 | 초음파 TRIG |
 | D9 | 집게 서보 신호 (OC1A) | A3 | 초음파 ECHO |
 | | | A4 | 배출구 LED |
-| | | A5 | 초록 LED (플레이 가능) |
+| | | A5 | 초록 LED (게임 중) |
 
 ### 회로 연결
 

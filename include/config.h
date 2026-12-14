@@ -65,7 +65,7 @@
 #define MOTOR_KP       2    // 위치 오차 1mm당 PWM
 
 // ================= 게임 =================
-#define DEFAULT_PLAY_SEC    15
+#define DEFAULT_PLAY_SEC    30
 #define DEFAULT_RATE        100  // 성공률(%), 100이면 조작 없음
 #define DEFAULT_TEMP_LIMIT  45   // 이 온도 이상이면 과열 정지
 #define MAX_CREDITS         9

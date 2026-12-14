@@ -244,7 +244,11 @@ static void runState() {
 
         case S_RETURN:  // 상품을 쥔 채 천천히 배출구로
             if (motorTrack(POS_HOME, pos, CARRY_MAX_PWM)) enterState(S_RELEASE);
-            else if (elapsed > MOVE_TIMEOUT_MS) raiseError("MOVE_TIMEOUT");
+            else if (elapsed > MOVE_TIMEOUT_MS) {
+                // 배출구 근처(HOME_NEAR_MM 안)까지 왔으면 그냥 놓는다. 바퀴가 끝에서 살짝 미끄러져도 게임이 멈추지 않게
+                if (pos >= 0 && pos <= POS_HOME + HOME_NEAR_MM) { motorStop(); enterState(S_RELEASE); }
+                else raiseError("MOVE_TIMEOUT");
+            }
             break;
 
         case S_RELEASE:

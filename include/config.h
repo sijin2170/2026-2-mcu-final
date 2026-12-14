@@ -59,9 +59,9 @@
 #define LIFT_HOLD_MS   300  // 다 내려간 뒤/올라간 뒤 대기
 
 // ================= 모터 =================
-#define MOTOR_MIN_PWM  120  // 실측: 바퀴 구동은 90으로는 끝부분에서 멈춤, MT,120은 끝까지 감
+#define MOTOR_MIN_PWM  140  // 실측: 바퀴 구동은 낮은 PWM에서 끝부분에 멈춤
 #define MOTOR_MAX_PWM  200
-#define CARRY_MAX_PWM  140  // 상품을 들고 갈 때는 천천히 (흔들려 떨어지지 않게)
+#define CARRY_MAX_PWM  170  // 상품을 들고 갈 때는 조금 천천히 (흔들려 떨어지지 않게)
 #define MOTOR_KP       2    // 위치 오차 1mm당 PWM
 
 // ================= 게임 =================
@@ -72,5 +72,6 @@
 #define CHECK_MS            3000 // 배출구 감시 시간
 #define RESULT_MS           3000 // 결과 연출 시간
 #define MOVE_TIMEOUT_MS     6000 // 이동이 이 시간 넘게 안 끝나면 에러
+#define HOME_NEAR_MM        30   // 시간 초과여도 배출구에서 이 거리 안이면 그냥 놓기
 #define REMOTE_HOLD_MS      1500 // PC 조작 후 이 시간 동안은 다이얼 무시
 #define CDS_DROP_PERCENT    70   // 기준 밝기의 70% 아래로 떨어지면 빛 차단

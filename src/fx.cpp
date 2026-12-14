@@ -43,9 +43,8 @@ void fxUpdate() {
     strip.clear();
 
     switch (mode) {
-        case FX_IDLE:  // 천천히 도는 무지개
-            for (uint8_t i = 0; i < NEO_COUNT; i++)
-                strip.setPixelColor(i, wheel((i * 256 / NEO_COUNT + frame * 2) & 255));
+        case FX_IDLE:  // 대기: 노란색으로 켜 둠 (노랑 LED와 같은 뜻)
+            for (uint8_t i = 0; i < NEO_COUNT; i++) strip.setPixelColor(i, strip.Color(255, 180, 0));
             break;
 
         case FX_PLAY: {  // 남은 시간 게이지: 초록 → 빨강

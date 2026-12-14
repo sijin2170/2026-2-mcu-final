@@ -59,7 +59,7 @@
 #define LIFT_HOLD_MS   300  // 다 내려간 뒤/올라간 뒤 대기
 
 // ================= 모터 =================
-#define MOTOR_MIN_PWM  90   // 보정 필요: 캐리지가 겨우 움직이는 PWM
+#define MOTOR_MIN_PWM  120  // 실측: 바퀴 구동은 90으로는 끝부분에서 멈춤, MT,120은 끝까지 감
 #define MOTOR_MAX_PWM  200
 #define CARRY_MAX_PWM  140  // 상품을 들고 갈 때는 천천히 (흔들려 떨어지지 않게)
 #define MOTOR_KP       2    // 위치 오차 1mm당 PWM

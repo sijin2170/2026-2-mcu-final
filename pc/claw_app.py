@@ -167,7 +167,7 @@ class App:
         ttk.Button(op, text="적용", command=lambda: self.send(f"RATE,{self.rate_var.get()}")).grid(row=0, column=3)
 
         ttk.Label(op, text="제한 시간 (초)").grid(row=1, column=0, sticky="w", pady=4)
-        self.time_var = tk.IntVar(value=15)
+        self.time_var = tk.IntVar(value=30)
         ttk.Spinbox(op, from_=5, to=60, textvariable=self.time_var, width=6).grid(row=1, column=1, sticky="w")
         ttk.Button(op, text="적용", command=lambda: self.send(f"TIME,{self.time_var.get()}")).grid(row=1, column=3)
 

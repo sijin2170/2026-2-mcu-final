@@ -39,7 +39,7 @@
 
 // ================= 레일 위치 (초음파 센서로부터 거리, mm) =================
 #define POS_MIN        18   // 왼쪽 끝 25mm까지 가도록 목표를 살짝 안쪽으로 (DEADBAND 8 → 26 이하에서 도착)
-#define POS_MAX        139  // 실측: 오른쪽 멈춤 턱 144mm - 여유 5mm
+#define POS_MAX        150  // 오른쪽 멈춤 턱 144mm까지 가도록 목표를 살짝 바깥으로 (DEADBAND 8 → 142 이상에서 도착)
 #define POS_HOME       18   // 배출구 바로 위 = 왼쪽 끝 (약 25mm)
 #define POS_DEADBAND   8    // 목표와 이 거리 안이면 도착으로 판단
 

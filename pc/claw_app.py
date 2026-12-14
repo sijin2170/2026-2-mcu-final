@@ -514,7 +514,7 @@ class App:
             w.writerow([datetime.now().isoformat(timespec="seconds"), result, self.rate_var.get()])
 
     # ---------- 그리기 ----------
-    # 게임 화면: 실제 기계를 앞에서 본 모습 (레일, 캐리지, 바퀴 모터, 리프트, 집게, 상품, 배출구)
+    # 게임 화면: 실제 기계를 앞에서 본 모습 (레일, 캐리지, 바퀴 모터, 리프트, 집게, 배출구)
     def x_of(self, mm):
         mm = max(POS_MIN, min(POS_MAX, mm))
         return 110 + (mm - POS_MIN) * 290 / (POS_MAX - POS_MIN)
@@ -548,10 +548,6 @@ class App:
         c.create_polygon(hx - 30, floor + 6, hx + 30, floor + 6, hx + 30, H - 8, hx - 30, H - 24,
                          fill="#3a2a10", outline=YELLOW)
         c.create_text(hx, floor + 20, text="배출구", font=(FONT, 8, "bold"), fill=YELLOW)
-        # 상품 (오른쪽 받침 위)
-        for x, col in ((300, PINK), (345, MINT), (390, YELLOW)):
-            c.create_rectangle(x - 9, floor - 8, x + 9, floor, fill="#4a4377", outline="")
-            c.create_oval(x - 14, floor - 34, x + 14, floor - 6, fill=col, outline="")
         # 초음파 센서 (왼쪽 벽)
         c.create_rectangle(16, 38, 30, 62, fill="#4b6cb7", outline="")
         c.create_oval(24, 40, 34, 50, fill="#c9d3dd", outline="")

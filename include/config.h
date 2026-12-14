@@ -38,9 +38,9 @@
 #define MOTOR_INVERT       0    // 보정 필요: 캐리지가 반대로 움직이면 1
 
 // ================= 레일 위치 (초음파 센서로부터 거리, mm) =================
-#define POS_MIN        50   // 보정 필요: 레일 왼쪽 끝
-#define POS_MAX        250  // 보정 필요: 레일 오른쪽 끝
-#define POS_HOME       50   // 보정 필요: 배출구 바로 위
+#define POS_MIN        38   // 실측: 왼쪽 멈춤 턱 33mm + 여유 5mm
+#define POS_MAX        139  // 실측: 오른쪽 멈춤 턱 144mm - 여유 5mm
+#define POS_HOME       38   // 배출구 바로 위 = 왼쪽 끝
 #define POS_DEADBAND   8    // 목표와 이 거리 안이면 도착으로 판단
 
 // ================= 집게 (서보 각도) =================

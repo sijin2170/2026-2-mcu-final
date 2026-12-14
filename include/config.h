@@ -60,9 +60,9 @@
 #define LIFT_HOLD_MS   300  // 다 내려간 뒤/올라간 뒤 대기
 
 // ================= 모터 =================
-#define MOTOR_MIN_PWM  140  // 실측: 바퀴 구동은 낮은 PWM에서 끝부분에 멈춤
-#define MOTOR_MAX_PWM  200
-#define CARRY_MAX_PWM  170  // 상품을 들고 갈 때는 조금 천천히 (흔들려 떨어지지 않게)
+#define MOTOR_MIN_PWM  190  // 실측: 리프트·집게를 싣고 무거워져서 140으로는 중간에 멈춤
+#define MOTOR_MAX_PWM  255
+#define CARRY_MAX_PWM  230  // 상품을 들고 갈 때는 조금 천천히 (흔들려 떨어지지 않게)
 #define MOTOR_KP       2    // 위치 오차 1mm당 PWM
 
 // ================= 게임 =================

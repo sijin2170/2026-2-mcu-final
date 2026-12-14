@@ -128,7 +128,6 @@ class App:
         self.m_x = None            # 화면에서 캐리지 x (부드럽게 따라감)
         self.m_lift = 0.0          # 0 = 올림, 1 = 내림
         self.m_open = 1.0          # 1 = 벌림, 0 = 오므림
-        self.m_ball = None         # 떨어지는 상품 [x, y, 속도]
 
         root.title("미니 뽑기 머신")
         root.geometry("1000x860")
@@ -483,8 +482,6 @@ class App:
         self.credit_lbl.config(text=f"COIN  {credits}")
         if state in ("IDLE", "PLAY"):
             self.result_lbl.config(text="")
-        if state == "RELEASE" and self.m_state != "RELEASE":
-            self.m_ball = [self.m_x or self.x_of(POS_HOME), 0.0, 0.0]  # 집게에서 상품이 떨어짐
         self.m_state = state
         self.draw_rail(int(pos), int(target))
 
@@ -534,11 +531,6 @@ class App:
         if self.m_pos is not None and self.m_pos >= 0:
             tx = self.x_of(self.m_pos)
             self.m_x = tx if self.m_x is None else self.m_x + (tx - self.m_x) * 0.25
-        if self.m_ball:
-            self.m_ball[2] += 0.6
-            self.m_ball[1] += self.m_ball[2]
-            if self.m_ball[1] > 160:
-                self.m_ball = None
         self.draw_machine()
         self.root.after(33, self.animate)
 
@@ -599,11 +591,6 @@ class App:
         c.create_line(x - 7, fy, x - 11, fy + 30, width=4, fill="#c9a26a")
         ox = 4 + 14 * self.m_open
         c.create_line(x + 6, fy - 4, x + ox, fy + 30, width=4, fill="#c9a26a")
-        if self.m_state in ("UP", "RETURN"):
-            c.create_oval(x - 11, fy + 14, x + 13, fy + 38, fill=PINK, outline="")
-        if self.m_ball:
-            bx, by = self.m_ball[0], fy + 26 + self.m_ball[1]
-            c.create_oval(bx - 12, by - 12, bx + 12, by + 12, fill=PINK, outline="")
 
     def draw_chart(self):
         c = self.chart
